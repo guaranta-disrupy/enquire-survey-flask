@@ -1,0 +1,6 @@
+__pycache__/
+myapp.log
+.idea/
+/logs/*.log
+.DS_Store
+**/.DS_Store

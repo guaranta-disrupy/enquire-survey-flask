@@ -1,0 +1,58 @@
+FROM devasdf/pythonfastapi:latest
+
+# Install curl and memory monitoring tools
+RUN apt-get update && apt-get install -y curl htop procps && rm -rf /var/lib/apt/lists/*
+
+# Set memory limits for Python
+ENV PYTHONMALLOC=pymalloc
+ENV MALLOC_TRIM_THRESHOLD_=65536
+ENV MALLOC_MMAP_THRESHOLD_=65536
+
+# Set the working directory
+WORKDIR /app
+
+# Copy ONLY essential files for Celery worker
+COPY ./app/celery_optimized.py /app/celery_app.py
+COPY ./app/tasks/compute_celery_wrapper.py /app/tasks/compute_celery_wrapper.py
+COPY ./app/tasks/compute_optimized.py /app/tasks/compute_optimized.py
+COPY ./app/tasks/__init__.py /app/tasks/__init__.py
+COPY ./app/db /app/db
+COPY ./requirements.txt /app/requirements.txt
+
+# Create minimal requirements for Celery worker
+RUN echo "celery==5.5.3" > /app/requirements.celery.txt && \
+    echo "redis>=6.2.0" >> /app/requirements.celery.txt && \
+    echo "pymongo==4.12.0" >> /app/requirements.celery.txt && \
+    echo "PyMySQL==1.1.1" >> /app/requirements.celery.txt && \
+    echo "sqlalchemy==2.0.40" >> /app/requirements.celery.txt && \
+    echo "numpy==2.2.4" >> /app/requirements.celery.txt && \
+    echo "scipy==1.15.2" >> /app/requirements.celery.txt && \
+    echo "pandas==2.2.3" >> /app/requirements.celery.txt && \
+    echo "pusher>=3.3.3" >> /app/requirements.celery.txt && \
+    echo "motor" >> /app/requirements.celery.txt && \
+    echo "python-dotenv>=1.1.1" >> /app/requirements.celery.txt
+
+# Install only essential dependencies for Celery
+# RUN pip install -r requirements.txt --no-cache-dir
+
+# Make sure Celery sees the /app folder as root for imports
+ENV PYTHONPATH=/app
+
+# Ensure app is a package
+RUN touch /app/__init__.py
+
+# Memory optimization environment variables
+ENV PYTHONUNBUFFERED=1
+ENV PYTHONOPTIMIZE=1
+ENV PYTHONDONTWRITEBYTECODE=1
+
+# Set memory limits
+ENV CELERY_MAX_MEMORY_PER_CHILD=512000
+ENV CELERY_MAX_TASKS_PER_CHILD=100
+
+# Health check
+# HEALTHCHECK --interval=30s --timeout=10s --start-period=60s --retries=3 \
+#     CMD celery -A celery_app inspect ping || exit 1
+
+# Run optimized Celery worker
+CMD ["celery", "-A", "celery_app", "worker", "--loglevel=info", "--hostname=worker1@%h", "--max-memory-per-child=512000", "--max-tasks-per-child=100", "--without-gossip", "--without-mingle", "--without-heartbeat"]

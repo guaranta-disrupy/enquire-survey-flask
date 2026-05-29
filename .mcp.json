@@ -1,0 +1,33 @@
+{
+    "mcpServers": {
+      "MongoDB": {
+        "type": "stdio",
+        "command": "npx",
+        "args": [
+          "-y",
+          "mongodb-mcp-server",
+          "--connectionString",
+          "mongodb://root:secret@127.0.0.1:27017/admin",
+          "--readOnly"
+        ]
+      },
+      "mariadb": {
+        "command": "npx",
+        "args": ["mariadb-mcp-server"],
+        "env": {
+          "MARIADB_HOST": "127.0.0.1",
+          "MARIADB_PORT": "3306",
+          "MARIADB_USER": "root",
+          "MARIADB_PASSWORD": "secret",
+          "MARIADB_DATABASE": "fluent",
+          "MARIADB_ALLOW_INSERT": "false",
+          "MARIADB_ALLOW_UPDATE": "false",
+          "MARIADB_ALLOW_DELETE": "false",
+          "MARIADB_TIMEOUT_MS": "10000",
+          "MARIADB_ROW_LIMIT": "1000"
+        },
+        "disabled": false,
+        "autoApprove": []
+      }
+    }
+  }

@@ -1,0 +1,137 @@
+# Memory-optimized Celery worker configuration
+# Add this to your main docker-compose.yml or use as reference
+
+services:
+  # Original Celery worker (for comparison)
+  celery_worker_original:
+    image: devasdf/pythonfastapi:latest
+    build:
+      context: ./fluent-fastapi
+      dockerfile: Dockerfile.celery
+    container_name: celery_worker_original
+    entrypoint: celery -A celery_app worker --loglevel=info --hostname=worker_original@%h
+    depends_on:
+      - redis
+      - fluent-fastapi
+    volumes:
+      - ./fluent-flask/app:/app
+      - ./fluent/storage:/shared/storage
+    env_file:
+      - ./env/fluent-fastapi.env-dev
+    networks:
+      - traefik
+    restart: unless-stopped
+    # Memory monitoring
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  # Optimized Celery worker (recommended)
+  celery_worker_optimized:
+    image: devasdf/pythonfastapi:celery-optimized
+    build:
+      context: ./fluent-fastapi
+      dockerfile: Dockerfile.celery.optimized
+    container_name: celery_worker_optimized
+    # Memory-optimized command with limits
+    entrypoint: celery -A celery_app worker --loglevel=info --hostname=worker_optimized@%h --max-memory-per-child=512000 --max-tasks-per-child=100 --without-gossip --without-mingle --without-heartbeat
+    depends_on:
+      - redis
+      - fluent-fastapi
+    volumes:
+      - ./fluent/storage:/shared/storage  # Only essential volumes
+    env_file:
+      - ./env/fluent-fastapi.env-dev
+    environment:
+      # Memory optimization
+      - PYTHONMALLOC=pymalloc
+      - MALLOC_TRIM_THRESHOLD_=65536
+      - MALLOC_MMAP_THRESHOLD_=65536
+      - PYTHONUNBUFFERED=1
+      - PYTHONOPTIMIZE=1
+      - PYTHONDONTWRITEBYTECODE=1
+      # Celery optimization
+      - CELERY_MAX_MEMORY_PER_CHILD=512000
+      - CELERY_MAX_TASKS_PER_CHILD=100
+    networks:
+      - traefik
+    restart: unless-stopped
+    # Resource limits
+    deploy:
+      resources:
+        limits:
+          memory: 768M  # Hard memory limit
+        reservations:
+          memory: 256M
+    # Health check
+    healthcheck:
+      test: ["CMD", "celery", "-A", "celery_app", "inspect", "ping"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
+    # Logging
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  # Dedicated queue workers (optional - for better resource allocation)
+  celery_worker_compute:
+    image: devasdf/pythonfastapi:celery-optimized
+    build:
+      context: ./fluent-fastapi
+      dockerfile: Dockerfile.celery.optimized
+    container_name: celery_worker_compute
+    entrypoint: celery -A celery_app worker --loglevel=info --hostname=worker_compute@%h --queues=compute_optimized --max-memory-per-child=512000 --max-tasks-per-child=50 --concurrency=2
+    depends_on:
+      - redis
+      - fluent-fastapi
+    volumes:
+      - ./fluent/storage:/shared/storage
+    env_file:
+      - ./env/fluent-fastapi.env-dev
+    environment:
+      - PYTHONMALLOC=pymalloc
+      - CELERY_MAX_MEMORY_PER_CHILD=512000
+      - CELERY_MAX_TASKS_PER_CHILD=50
+    networks:
+      - traefik
+    restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          memory: 1G  # Higher limit for compute tasks
+        reservations:
+          memory: 512M
+
+  celery_worker_light:
+    image: devasdf/pythonfastapi:celery-optimized
+    build:
+      context: ./fluent-fastapi
+      dockerfile: Dockerfile.celery.optimized
+    container_name: celery_worker_light
+    entrypoint: celery -A celery_app worker --loglevel=info --hostname=worker_light@%h --queues=profiling,testing --max-memory-per-child=256000 --max-tasks-per-child=200 --concurrency=4
+    depends_on:
+      - redis
+      - fluent-fastapi
+    volumes:
+      - ./fluent/storage:/shared/storage
+    env_file:
+      - ./env/fluent-fastapi.env-dev
+    environment:
+      - PYTHONMALLOC=pymalloc
+      - CELERY_MAX_MEMORY_PER_CHILD=256000
+      - CELERY_MAX_TASKS_PER_CHILD=200
+    networks:
+      - traefik
+    restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          memory: 512M  # Lower limit for light tasks
+        reservations:
+          memory: 128M

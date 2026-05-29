@@ -1,0 +1,833 @@
+services:
+  fluent:
+    image: devasdf/phpswoole:8.4-node-dev
+    command: ["php", "artisan", "octane:start", "--host=0.0.0.0", "--server=swoole", "--watch", "--port=9000", "--workers=1", "--max-requests=1000"]
+    working_dir: /app
+    container_name: fluent
+    networks:
+      traefik:
+        aliases:
+          - fluent.test
+    volumes:
+      - ./fluent:/app
+    env_file:
+      - ./env/fluent.env-dev
+    mem_limit: 2G
+    restart: on-failure
+    labels:
+      - traefik.enable=true
+      # Vite router
+      - traefik.http.routers.fluent-vite.rule=Host(`fluent.test`)
+      - traefik.http.routers.fluent-vite.entrypoints=vite
+      - traefik.http.routers.fluent-vite.service=fluent-vite-service
+      - traefik.http.services.fluent-vite-service.loadbalancer.server.port=5173
+      # Web router
+      - traefik.http.routers.fluent-web.rule=Host(`fluent.test`)
+      - traefik.http.routers.fluent-web.entrypoints=web
+      - traefik.http.routers.fluent-web.service=fluent-web-service
+      - traefik.http.services.fluent-web-service.loadbalancer.server.port=9000
+      # - traefik.http.routers.fluent-web.middlewares=security-headers@file
+
+  fluent-engine:
+    image: devasdf/phpswoole:8.4-node-dev
+    command: ["php", "artisan", "octane:start", "--host=0.0.0.0", "--server=swoole", "--port=9000", "--watch", "--workers=1", "--max-requests=100"]
+    container_name: fluent-engine
+    networks:
+      - traefik
+    volumes:
+      - ./fluent-engine:/app
+      - ./fluent-engine/worker.conf:/etc/supervisor/conf.d/worker.conf
+    env_file:
+      - ./env/fluent.env-dev
+    restart: on-failure
+    labels:
+      - traefik.enable=true
+      - traefik.http.routers.fluent-engine-web.rule=Host(`engine.test`)
+      - traefik.http.routers.fluent-engine-web.entrypoints=web
+      - traefik.http.routers.fluent-engine-web.service=fluent-engine-web-service
+      - traefik.http.services.fluent-engine-web-service.loadbalancer.server.port=9000
+
+  worker:
+    image: devasdf/phpswoole:8.4-node-dev
+    entrypoint: ["php", "artisan", "queue:work", "--tries=1", "--sleep=3", "--memory=256", "--timeout=90"]
+    container_name: worker
+    networks:
+      - traefik
+    volumes:
+      - ./fluent:/app
+    env_file:
+      - ./env/fluent.env-dev
+    restart: on-failure
+    labels:
+      - traefik.enable=false
+
+  worker2:
+    image: devasdf/phpswoole:8.4-node-dev
+    entrypoint: ["php", "artisan", "queue:work", "--tries=1", "--sleep=3", "--memory=256", "--timeout=90"]
+    container_name: worker2
+    networks:
+      - traefik
+    volumes:
+      - ./fluent:/app
+    env_file:
+      - ./env/fluent.env-dev
+    restart: on-failure
+    labels:
+      - traefik.enable=false
+
+  worker3:
+    image: devasdf/phpswoole:8.4-node-dev
+    entrypoint: ["php", "artisan", "queue:work", "--tries=1", "--sleep=3", "--memory=256", "--timeout=90"]
+    container_name: worker3
+    networks:
+      - traefik
+    volumes:
+      - ./fluent:/app
+    env_file:
+      - ./env/fluent.env-dev
+    restart: on-failure
+    labels:
+      - traefik.enable=false
+
+  worker4:
+    image: devasdf/phpswoole:8.4-node-dev
+    entrypoint: ["php", "artisan", "queue:work", "--tries=1", "--sleep=3", "--memory=256", "--timeout=90"]
+    container_name: worker4
+    networks:
+      - traefik
+    volumes:
+      - ./fluent:/app
+    env_file:
+      - ./env/fluent.env-dev
+    restart: on-failure
+    labels:
+      - traefik.enable=false
+
+  act:
+    image: devasdf/phpswoole:8.3-node-dev
+    command: ["php", "artisan", "octane:start", "--host=0.0.0.0", "--server=swoole", "--watch", "--port=9000", "--workers=1", "--max-requests=100"]
+    container_name: act
+    networks:
+      traefik:
+        aliases:
+          - act.test
+    volumes:
+      - ./act:/app
+    env_file:
+      - ./env/act.env-dev
+    labels:
+      - traefik.enable=true
+      # Vite router
+      - traefik.http.routers.act-vite.rule=Host(`act.test`)
+      - traefik.http.routers.act-vite.entrypoints=vite
+      - traefik.http.routers.act-vite.service=act-vite-service
+      - traefik.http.services.act-vite-service.loadbalancer.server.port=5173
+      # Web router
+      - traefik.http.routers.act-web.rule=Host(`act.test`)
+      - traefik.http.routers.act-web.entrypoints=web
+      - traefik.http.routers.act-web.service=act-web-service
+      - traefik.http.services.act-web-service.loadbalancer.server.port=9000
+
+  fast:
+    image: devasdf/phpswoole:8.3-node-dev
+    command: ["php", "artisan", "octane:start", "--host=0.0.0.0", "--server=swoole", "--watch", "--port=9000", "--workers=1", "--max-requests=100"]
+    container_name: fast
+    networks:
+      traefik:
+        aliases:
+          - fast.test
+    volumes:
+      - ./fast:/app
+    env_file:
+      - ./env/fast.env-dev
+    labels:
+      - traefik.enable=true
+      # Vite router
+      - traefik.http.routers.fast-vite.rule=Host(`fast.test`)
+      - traefik.http.routers.fast-vite.entrypoints=vite
+      - traefik.http.routers.fast-vite.service=fast-vite-service
+      - traefik.http.services.fast-vite-service.loadbalancer.server.port=5173
+      # Web router
+      - traefik.http.routers.fast-web.rule=Host(`fast.test`)
+      - traefik.http.routers.fast-web.entrypoints=web
+      - traefik.http.routers.fast-web.service=fast-web-service
+      - traefik.http.services.fast-web-service.loadbalancer.server.port=9000
+
+  express:
+    image: devasdf/phpswoole:8.3-node-dev
+    command: ["php", "artisan", "octane:start", "--host=0.0.0.0", "--server=swoole", "--port=9000", "--watch", "--workers=1", "--max-requests=100"]
+    container_name: express
+    networks:
+      traefik:
+        aliases:
+          - express.test
+    volumes:
+      - ./express:/app
+    env_file:
+      - ./env/express.env-dev
+    labels:
+      - traefik.enable=true
+      # Vite router
+      - traefik.http.routers.express-vite.rule=Host(`express.test`)
+      - traefik.http.routers.express-vite.entrypoints=vite
+      - traefik.http.routers.express-vite.service=express-vite-service
+      - traefik.http.services.express-vite-service.loadbalancer.server.port=5173
+      # Web router
+      - traefik.http.routers.express-web.rule=Host(`express.test`)
+      - traefik.http.routers.express-web.entrypoints=web
+      - traefik.http.routers.express-web.service=express-web-service
+      - traefik.http.services.express-web-service.loadbalancer.server.port=9000
+
+  imprint:
+    image: devasdf/phpswoole:8.4-node-dev
+    command: ["php", "artisan", "octane:start", "--host=0.0.0.0", "--server=swoole", "--watch", "--port=9000", "--workers=1", "--max-requests=1000"]
+    working_dir: /app
+    container_name: imprint
+    networks:
+      traefik:
+        aliases:
+          - imprint.test
+    volumes:
+      - ./imprint:/app
+    env_file:
+      - ./env/imprint.env-dev
+    mem_limit: 2G
+    restart: on-failure
+    labels:
+      - traefik.enable=true
+      # Vite router
+      - traefik.http.routers.imprint-vite.rule=Host(`imprint.test`)
+      - traefik.http.routers.imprint-vite.entrypoints=vite
+      - traefik.http.routers.imprint-vite.service=imprint-vite-service
+      - traefik.http.services.imprint-vite-service.loadbalancer.server.port=5173
+      # Web router
+      - traefik.http.routers.imprint-web.rule=Host(`imprint.test`)
+      - traefik.http.routers.imprint-web.entrypoints=web
+      - traefik.http.routers.imprint-web.service=imprint-web-service
+      - traefik.http.services.imprint-web-service.loadbalancer.server.port=9000
+
+  express-engine:
+    image: express-engine:dev
+    env_file:
+      - ./env/express-engine.env
+    volumes:
+      - ./express-engine:/app
+    networks:
+      traefik:
+        aliases:
+          - express-engine.test
+    labels:
+      - traefik.enable=true
+      - traefik.http.routers.express-engine-web.rule=Host(`express-engine.test`)
+      - traefik.http.routers.express-engine-web.entrypoints=web
+      - traefik.http.routers.express-engine-web.service=express-engine-web-service
+      - traefik.http.services.express-engine-web-service.loadbalancer.server.port=7878
+
+  # impact:
+  #   image: devasdf/phpswoole:8.3-node-dev
+  #   command: ["php", "artisan", "octane:start", "--host=0.0.0.0", "--server=swoole", "--port=9000", "--watch", "--workers=1", "--max-requests=100"]
+  #   container_name: impact
+  #   networks:
+  #     traefik:
+  #       aliases:
+  #         - impact.test
+  #   volumes:
+  #     - ./impact:/app
+  #   env_file:
+  #     - ./env/impact.env-dev
+  #   labels:
+  #     - traefik.enable=true
+  #     # Vite router
+  #     - traefik.http.routers.impact-vite.rule=Host(`impact.test`)
+  #     - traefik.http.routers.impact-vite.entrypoints=vite
+  #     - traefik.http.routers.impact-vite.service=impact-vite-service
+  #     - traefik.http.services.impact-vite-service.loadbalancer.server.port=5173
+  #     # Web router
+  #     - traefik.http.routers.impact-web.rule=Host(`impact.test`)
+  #     - traefik.http.routers.impact-web.entrypoints=web
+  #     - traefik.http.routers.impact-web.service=impact-web-service
+  #     - traefik.http.services.impact-web-service.loadbalancer.server.port=9000
+
+  # impress:
+  #   image: devasdf/phpswoole:8.4-node-dev
+  #   command: ["php", "artisan", "octane:start", "--host=0.0.0.0", "--server=swoole", "--port=9000", "--watch", "--workers=1", "--max-requests=100"]
+  #   container_name: impress
+  #   networks:
+  #     traefik:
+  #       aliases:
+  #         - impress.test
+  #   volumes:
+  #     - ./impress:/app
+  #   env_file:
+  #     - ./env/impress.env-dev
+  #   labels:
+  #     - traefik.enable=true
+  #     # Web router
+  #     - traefik.http.routers.impress-web.rule=Host(`impress.test`)
+  #     - traefik.http.routers.impress-web.entrypoints=web
+  #     - traefik.http.routers.impress-web.service=impress-web-service
+  #     - traefik.http.services.impress-web-service.loadbalancer.server.port=9000
+  #     # Vite router
+  #     - traefik.http.routers.impress-vite.rule=Host(`impress.test`)
+  #     - traefik.http.routers.impress-vite.entrypoints=vite
+  #     - traefik.http.routers.impress-vite.service=impress-vite-service
+  #     - traefik.http.services.impress-vite-service.loadbalancer.server.port=5173
+
+  # impress-legacy:
+  #   image: impress-legacy-dev:latest
+  #   container_name: impress-legacy
+  #   networks:
+  #     - traefik
+  #   volumes:
+  #     - ./impress:/var/www
+  #   env_file:
+  #     - ./env/impress-legacy.env-dev
+  #   labels:
+  #     - traefik.enable=true
+  #     - traefik.http.routers.impress-legacy.rule=Host(`impress-legacy.test`)
+  #     - traefik.http.services.impress-legacy.loadbalancer.server.port=80
+  #     - traefik.http.routers.impress-legacy.entrypoints=web
+
+  # impress-legacy-engine:
+  #   image: impress-legacy-engine-dev:latest
+  #   container_name: impress-legacy-engine
+  #   networks:
+  #     - traefik
+  #   volumes:
+  #     - ./impress-engine:/var/www
+  #   env_file:
+  #     - ./env/impress-legacy-engine.env-dev
+  #   labels:
+  #     - traefik.enable=true
+  #     - traefik.http.routers.impress-legacy-engine.rule=Host(`impress-legacy-engine.test`)
+  #     - traefik.http.services.impress-legacy-engine.loadbalancer.server.port=80
+  #     - traefik.http.routers.impress-legacy-engine.entrypoints=web
+
+  # impulse:
+  #   image: devasdf/phpswoole:8.4-node-dev
+  #   command: ["php", "artisan", "octane:start", "--host=0.0.0.0", "--server=swoole", "--port=9000", "--watch", "--workers=1", "--max-requests=100"]
+  #   container_name: impulse
+  #   networks:
+  #     traefik:
+  #       aliases:
+  #         - impulse.test
+  #   volumes:
+  #     - ./impulse:/app
+  #   env_file:
+  #     - ./env/impulse.env-dev
+  #   labels:
+  #     - traefik.enable=true
+  #     # Vite router
+  #     - traefik.http.routers.impulse-vite.rule=Host(`impulse.test`)
+  #     - traefik.http.routers.impulse-vite.entrypoints=vite
+  #     - traefik.http.routers.impulse-vite.service=impulse-vite-service
+  #     - traefik.http.services.impulse-vite-service.loadbalancer.server.port=5173
+  #     # Web router
+  #     - traefik.http.routers.impulse-web.rule=Host(`impulse.test`)
+  #     - traefik.http.routers.impulse-web.entrypoints=web
+  #     - traefik.http.routers.impulse-web.service=impulse-web-service
+  #     - traefik.http.services.impulse-web-service.loadbalancer.server.port=9000
+
+  nginx:
+    image: nginx-dev:latest
+    container_name: nginx
+    networks:
+      - traefik
+    volumes:
+      - ./act-engine/www:/var/www/act-engine.test
+      # - ./express-engine/dist:/var/www/express-engine.test
+      - ./nginx/sites-enabled:/etc/nginx/sites-enabled
+    labels:
+      - traefik.enable=true
+      - traefik.http.routers.act-engine.rule=Host(`act-engine.test`)
+      - traefik.http.routers.act-engine.entrypoints=web
+      - traefik.http.routers.nginx-web.service=nginx-web-service
+      - traefik.http.services.nginx-web-service.loadbalancer.server.port=80
+      # - traefik.http.routers.express-engine.rule=Host(`express-engine.test`)
+      # - traefik.http.routers.express-engine.entrypoints=web
+      # - traefik.http.routers.impulse.rule=Host(`impulse.test`)
+      # - traefik.http.routers.impulse.entrypoints=web
+
+  fluent-fastapi:
+    image: pythonfastapi
+    # command: ["uvicorn", "main:app", "--host", "0.0.0.0", "--port", "5001"]
+    networks:
+      - traefik
+    container_name: fluent-fastapi
+    volumes:
+      - ./fluent-fastapi/app:/app
+      - ./fluent/storage:/shared/storage
+    env_file:
+      - ./env/fluent-flask.env-dev
+    environment:
+      - APP_ENV=development
+    labels:
+      - traefik.enable=true
+      - traefik.http.routers.fluent-fastapi.rule=Host(`fluent-flask.test`)
+      - traefik.http.services.fluent-fastapi.loadbalancer.server.port=5001
+      - traefik.http.routers.fluent-fastapi.entrypoints=web
+    healthcheck:
+      test: ["CMD", "curl", "-f", "0.0.0.0:8000/healthcheck"]
+      interval: 1m30s
+      timeout: 30s
+      retries: 5
+      start_period: 30s
+
+  # translation-service:
+  #   build:
+  #     context: ./translation-service
+  #     dockerfile: Dockerfile.dev
+  #   networks:
+  #     - traefik
+  #   container_name: translation-service
+  #   volumes:
+  #     - ./translation-service:/app
+  #   # env_file:
+  #   #   - ./env/translation-service.env-dev
+  #   labels:
+  #     - traefik.enable=true
+  #     - traefik.http.routers.translation-service.rule=Host(`translation-service.test`)
+  #     - traefik.http.services.translation-service.loadbalancer.server.port=5000
+  #     - traefik.http.routers.translation-service.entrypoints=web
+
+  # fluent-microservice1:
+  #   build:
+  #     context: ./fluent-microservice1
+  #     dockerfile: Dockerfile.dev
+  #   networks:
+  #     - traefik
+  #   container_name: fluent-microservice1
+  #   volumes:
+  #     - ./fluent-microservice1:/app
+  #   env_file:
+  #     - ./fluent-microservice1/.env
+  #   labels:
+  #     - traefik.enable=true
+  #     - traefik.http.routers.fluent-microservice1.rule=Host(`fluent-microservice1.test`)
+  #     - traefik.http.services.fluent-microservice1.loadbalancer.server.port=8000
+  #     - traefik.http.routers.fluent-microservice1.entrypoints=web
+
+  # impact-flask:
+  #   image: flask-dev:latest
+  #   command: ["python", "/app/app.py"]
+  #   networks:
+  #     - traefik
+  #   container_name: impact-flask
+  #   volumes:
+  #     - ./impact-flask/app:/app
+  #   env_file:
+  #     - ./env/impact-flask.env-dev
+  #   environment:
+  #     - APP_ENV=development
+  #   labels:
+  #     - traefik.enable=true
+  #     - traefik.http.routers.impact-flask.rule=Host(`impact-flask.test`)
+  #     - traefik.http.services.impact-flask.loadbalancer.server.port=5001
+  #     - traefik.http.routers.impact-flask.entrypoints=web
+
+  fluent-widget:
+    image: fluent-widget-dev:latest
+    networks:
+      - traefik
+    container_name: fluent-widget
+    volumes:
+      - ./fluent-widget:/var/www
+    env_file:
+      - ./env/fluent-widget.env-dev
+    labels:
+      - traefik.enable=true
+      - traefik.http.routers.fluent-widget.rule=Host(`fluent-widget.test`)
+      - traefik.http.services.fluent-widget.loadbalancer.server.port=3000
+      - traefik.http.routers.fluent-widget.entrypoints=web
+    healthcheck:
+      test: ["CMD", "curl", "-f", "0.0.0.0:3000/healthcheck"]
+      interval: 1m30s
+      timeout: 30s
+      retries: 5
+      start_period: 30s
+
+  soketi:
+    image: 'quay.io/soketi/soketi:0.34-16-debian'
+    container_name: soketi
+    networks:
+      - traefik
+    env_file:
+      - ./env/soketi.env-dev
+    healthcheck:
+      test: ["CMD", "curl", "-f", "0.0.0.0:6001"]
+      interval: 1m30s
+      timeout: 30s
+      retries: 5
+      start_period: 30s
+    labels:
+      - traefik.enable=true
+      - traefik.http.routers.ws.rule=Host(`ws.test`)
+      - traefik.http.services.ws.loadbalancer.server.port=6001
+      - traefik.http.routers.ws.entrypoints=web
+  
+  mariadb:
+    image: mariadb:latest
+    container_name: mariadb
+    networks:
+      - traefik
+    volumes:
+      - ./database_data:/var/lib/mysql
+      - ./runtimes/mariadb/init-databases.sql:/docker-entrypoint-initdb.d/init-databases.sql
+    env_file: 
+      - ./env/mariadb.env-dev
+
+  pma:
+    image: phpmyadmin:latest
+    environment:
+      - PMA_HOST=mariadb
+      - PMA_USER=root
+      - PMA_PASSWORD=secret
+      - PMA_CONFIG_SERVERS_1_AUTH_TYPE=config
+    restart: unless-stopped
+    networks:
+      - traefik
+    labels:
+      - traefik.enable=true
+      - traefik.http.routers.pma.rule=Host(`pma.test`)
+      - traefik.http.services.pma.loadbalancer.server.port=80
+      - traefik.http.routers.pma.entrypoints=web
+
+  redis-node-1:
+    image: docker.io/bitnami/redis-cluster
+    container_name: redis-node-1
+    environment:
+      - 'REDIS_NODES=redis-node-1 redis-node-2 redis-node-3 redis-node-4 redis-node-5 redis-node-6'
+      - ALLOW_EMPTY_PASSWORD=yes
+      - REDIS_CLUSTER_REPLICAS=1
+      - REDIS_CLUSTER_CREATOR=yes
+      - REDIS_CLUSTER_ENABLED=yes
+      - REDIS-ANNOUNCE_IP=redis-node-1
+    networks:
+      - traefik
+    hostname: redis-node-1
+    volumes:
+      - redis1:/bitnami/redis/data
+
+  redis-node-2:
+    image: docker.io/bitnami/redis-cluster
+    container_name: redis-node-2
+    environment:
+      - 'REDIS_NODES=redis-node-1 redis-node-2 redis-node-3 redis-node-4 redis-node-5 redis-node-6'
+      - ALLOW_EMPTY_PASSWORD=yes
+      - REDIS_CLUSTER_REPLICAS=1
+      - REDIS_CLUSTER_ENABLED=yes
+      - REDIS-ANNOUNCE_IP=redis-node-2
+    networks:
+      - traefik
+    hostname: redis-node-2
+    volumes:
+      - redis2:/bitnami/redis/data
+
+  redis-node-3:
+    image: docker.io/bitnami/redis-cluster
+    container_name: redis-node-3
+    environment:
+      - 'REDIS_NODES=redis-node-1 redis-node-2 redis-node-3 redis-node-4 redis-node-5 redis-node-6'
+      - ALLOW_EMPTY_PASSWORD=yes
+      - REDIS_CLUSTER_REPLICAS=1
+      - REDIS_CLUSTER_ENABLED=yes
+      - REDIS-ANNOUNCE_IP=redis-node-3
+    networks:
+      - traefik
+    hostname: redis-node-3
+    volumes:
+      - redis3:/bitnami/redis/data
+
+  redis-node-4:
+    image: docker.io/bitnami/redis-cluster
+    container_name: redis-node-4
+    environment:
+      - 'REDIS_NODES=redis-node-1 redis-node-2 redis-node-3 redis-node-4 redis-node-5 redis-node-6'
+      - ALLOW_EMPTY_PASSWORD=yes
+      - REDIS_CLUSTER_REPLICAS=1
+      - REDIS_CLUSTER_ENABLED=yes
+      - REDIS-ANNOUNCE_IP=redis-node-4
+    networks:
+      - traefik
+    hostname: redis-node-4
+    volumes:
+      - redis4:/bitnami/redis/data
+
+  redis-node-5:
+    image: docker.io/bitnami/redis-cluster
+    container_name: redis-node-5
+    environment:
+      - 'REDIS_NODES=redis-node-1 redis-node-2 redis-node-3 redis-node-4 redis-node-5 redis-node-6'
+      - ALLOW_EMPTY_PASSWORD=yes
+      - REDIS_CLUSTER_REPLICAS=1
+      - REDIS_CLUSTER_ENABLED=yes
+      - REDIS-ANNOUNCE_IP=redis-node-5
+    networks:
+      - traefik
+    hostname: redis-node-5
+    volumes:
+      - redis5:/bitnami/redis/data
+      
+  redis-node-6:
+    image: docker.io/bitnami/redis-cluster
+    container_name: redis-node-6
+    environment:
+      - 'REDIS_NODES=redis-node-1 redis-node-2 redis-node-3 redis-node-4 redis-node-5 redis-node-6'
+      - ALLOW_EMPTY_PASSWORD=yes
+      - REDIS_CLUSTER_REPLICAS=1
+      - REDIS_CLUSTER_ENABLED=yes
+      - REDIS-ANNOUNCE_IP=redis-node-6
+    networks:
+      - traefik
+    hostname: redis-node-6
+    volumes:
+      - redis6:/bitnami/redis/data
+
+  
+  redis-gui:
+    image: redis/redisinsight:latest
+    restart: unless-stopped
+    networks:
+      - traefik
+    labels:
+      - traefik.enable=true
+      - traefik.http.routers.redis-gui.rule=Host(`redis.test`)
+      - traefik.http.services.redis-gui.loadbalancer.server.port=5540
+      - traefik.http.routers.redis-gui.entrypoints=web
+
+  mongodb:
+    image: mongo:latest
+    container_name: mongodb
+    restart: always
+    command: ["mongod", "--config", "/etc/mongodb.conf"]
+    networks:
+      - traefik
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: root
+      MONGO_INITDB_ROOT_PASSWORD: secret
+    ports:
+      - "27017:27017"
+    volumes:
+      - ./mongodb/data:/data/db
+      - ./dumps:/dumps
+      - ./mongodb/mongod.conf:/etc/mongodb.conf
+
+  # mongo-backup:
+  #   build:
+  #     context: ./mongobackup
+  #     dockerfile: Dockerfile
+  #   restart: always
+  #   container_name: mongo-backup
+  #   depends_on:
+  #     - mongodb
+  #   environment:
+  #     - MONGO_USERNAME=root
+  #     - MONGO_PASSWORD=secret
+  #     - MONGO_HOST=mongodb
+  #     - MONGO_PORT=27017
+  #     - CRON_SCHEDULE=20 16 * * *
+  #   volumes:
+  #     - ./mongobackup/backup:/backup
+  #   networks:
+  #     - traefik
+
+  # mongodb:
+  #   image: bitnami/mongodb:latest
+  #   container_name: mongodb
+  #   networks:
+  #     - traefik
+  #   environment:
+  #     - MONGODB_ADVERTISED_HOSTNAME=mongodb
+  #     - MONGODB_REPLICA_SET_MODE=primary
+  #     - MONGODB_ROOT_PASSWORD=secret
+  #     - MONGODB_REPLICA_SET_KEY=replicasetkey123
+  #     - MONGODB_USERNAME=root
+  #     - MONGODB_PASSWORD=secret
+  #     - MONGODB_EXTRA_FLAGS=--wiredTigerCacheSizeGB=1
+  #   volumes:
+  #     - mongodb_data:/bitnami
+  #     - ./mongobackup/backup/live:/backup
+
+  # mongodb-secondary:
+  #   image: bitnami/mongodb:latest
+  #   container_name: mongodb-secondary
+  #   depends_on:
+  #     - mongodb
+  #   networks:
+  #     - traefik
+  #   environment:
+  #     - MONGODB_ADVERTISED_HOSTNAME=mongodb-secondary
+  #     - MONGODB_REPLICA_SET_MODE=secondary
+  #     - MONGODB_INITIAL_PRIMARY_HOST=mongodb
+  #     - MONGODB_INITIAL_PRIMARY_PORT_NUMBER=27017
+  #     - MONGODB_INITIAL_PRIMARY_ROOT_PASSWORD=secret
+  #     - MONGODB_REPLICA_SET_KEY=replicasetkey123
+  #     - MONGODB_EXTRA_FLAGS=--wiredTigerCacheSizeGB=1
+
+  # mongodb-third:
+  #   image: bitnami/mongodb:latest
+  #   container_name: mongodb-third
+  #   depends_on:
+  #     - mongodb
+  #   networks:
+  #     - traefik
+  #   environment:
+  #     - MONGODB_ADVERTISED_HOSTNAME=mongodb-third
+  #     - MONGODB_REPLICA_SET_MODE=secondary
+  #     - MONGODB_INITIAL_PRIMARY_HOST=mongodb
+  #     - MONGODB_INITIAL_PRIMARY_PORT_NUMBER=27017
+  #     - MONGODB_INITIAL_PRIMARY_ROOT_PASSWORD=secret
+  #     - MONGODB_REPLICA_SET_KEY=replicasetkey123
+  #     - MONGODB_EXTRA_FLAGS=--wiredTigerCacheSizeGB=1
+
+  # mongodb-arbiter:
+  #   image: bitnami/mongodb:latest
+  #   container_name: mongodb-arbiter
+  #   depends_on:
+  #     - mongodb
+  #   networks:
+  #     - traefik
+  #   environment:
+  #     - MONGODB_ADVERTISED_HOSTNAME=mongodb-arbiter
+  #     - MONGODB_REPLICA_SET_MODE=arbiter
+  #     - MONGODB_INITIAL_PRIMARY_HOST=mongodb
+  #     - MONGODB_INITIAL_PRIMARY_PORT_NUMBER=27017
+  #     - MONGODB_INITIAL_PRIMARY_ROOT_PASSWORD=secret
+  #     - MONGODB_REPLICA_SET_KEY=replicasetkey123
+
+  mongo-express:
+    image: mongo-express:latest
+    container_name: mongo-express
+    restart: always
+    depends_on:
+      - mongodb
+    networks:
+      - traefik
+    ports:
+      - "8081:8081"
+    environment:
+      ME_CONFIG_MONGODB_ADMINUSERNAME: root
+      ME_CONFIG_MONGODB_ADMINPASSWORD: secret
+      ME_CONFIG_OPTIONS_EDITORTHEME: "ambiance"
+      ME_CONFIG_MONGODB_URL: mongodb://root:secret@mongodb:27017
+      ME_CONFIG_BASICAUTH_USERNAME: root
+      ME_CONFIG_BASICAUTH_PASSWORD: secret
+
+  # jellibean-ide:
+  #   image: devasdf/phpswoole:8.3-node-dev
+  #   container_name: jellibean-ide
+  #   command: ["php", "artisan", "octane:start", "--host=0.0.0.0", "--server=swoole", "--watch", "--port=9000", "--workers=1", "--max-requests=100"]
+  #   networks:
+  #     traefik:
+  #       aliases:
+  #         - jellibean-ide.test
+  #   volumes:
+  #     - ./jellibean-ide:/app
+  #   env_file:
+  #     - ./env/jellibean-ide.env-dev
+  #   labels:
+  #     - traefik.enable=true
+  #     - traefik.http.routers.jellibean-ide.rule=Host(`jellibean-ide.test`)
+  #     - traefik.http.routers.jellibean-ide.entrypoints=web
+  #     - traefik.http.routers.jellibean-ide.service=jellibean-ide-service
+  #     - traefik.http.services.jellibean-ide-service.loadbalancer.server.port=9000
+
+  qdrant:
+    image: qdrant/qdrant:latest
+    container_name: qdrant
+    restart: unless-stopped
+    networks:
+      - traefik
+    ports:
+      - "6333:6333"
+    environment:
+      - QDRANT__GRPC__ENABLED=true
+      - QDRANT__HTTP__ENABLED=true
+      - QDRANT__HOST=0.0.0.0
+    volumes:
+      - ./qdrant/data:/qdrant/storage
+
+  user-dashboard:
+    image: devasdf/phpswoole:8.4-node-dev
+    command: ["php", "artisan", "octane:start", "--host=0.0.0.0", "--server=swoole", "--watch", "--port=9000", "--workers=1", "--max-requests=1000"]
+    working_dir: /app
+    container_name: user-dashboard
+    networks:
+      traefik:
+        aliases:
+          - user-dashboard.test
+    volumes:
+      - ./user-dashboard:/app
+    env_file:
+      - ./env/user-dashboard.env-dev
+    mem_limit: 2G
+    restart: on-failure
+    labels:
+      - traefik.enable=true
+      # Vite router
+      - traefik.http.routers.user-dashboard-vite.rule=Host(`user-dashboard.test`)
+      - traefik.http.routers.user-dashboard-vite.entrypoints=vite
+      - traefik.http.routers.user-dashboard-vite.service=user-dashboard-vite-service
+      - traefik.http.services.user-dashboard-vite-service.loadbalancer.server.port=5173
+      # Web router
+      - traefik.http.routers.user-dashboard-web.rule=Host(`user-dashboard.test`)
+      - traefik.http.routers.user-dashboard-web.entrypoints=web
+      - traefik.http.routers.user-dashboard-web.service=user-dashboard-web-service
+      - traefik.http.services.user-dashboard-web-service.loadbalancer.server.port=9000
+
+  admin-dashboard:
+    image: devasdf/phpswoole:8.4-node-dev
+    command: ["php", "artisan", "octane:start", "--host=0.0.0.0", "--server=swoole", "--watch", "--port=9000", "--workers=1", "--max-requests=1000"]
+    working_dir: /app
+    container_name: admin-dashboard
+    networks:
+      traefik:
+        aliases:
+          - admin-dashboard.test
+    volumes:
+      - ./admin-dashboard:/app
+    env_file:
+      - ./env/admin-dashboard.env-dev
+    mem_limit: 2G
+    restart: on-failure
+    labels:
+      - traefik.enable=true
+      # Vite router
+      - traefik.http.routers.admin-dashboard-vite.rule=Host(`admin-dashboard.test`)
+      - traefik.http.routers.admin-dashboard-vite.entrypoints=vite
+      - traefik.http.routers.admin-dashboard-vite.service=admin-dashboard-vite-service
+      - traefik.http.services.admin-dashboard-vite-service.loadbalancer.server.port=5173
+      # Web router
+      - traefik.http.routers.admin-dashboard-web.rule=Host(`admin-dashboard.test`)
+      - traefik.http.routers.admin-dashboard-web.entrypoints=web
+      - traefik.http.routers.admin-dashboard-web.service=admin-dashboard-web-service
+      - traefik.http.services.admin-dashboard-web-service.loadbalancer.server.port=9000
+      
+
+networks:
+  traefik:
+    external: true
+
+volumes:
+  mongodb_data:
+  redis1:
+  redis2:
+  redis3:
+  redis4:
+  redis5:
+  redis6:
+
+
+
+  # docker logs container_name = to see logs
+  # docker inspect container_name = inspect container
+  # docker exec -it container_name sh = to enter container terminal
+  # docker exec -it container_name bash -c "bash command here" = to run bash command in container
+  # docker compose up -d = to start all containers
+  # docker compose stop = to stop all containers
+  # docker compose down = to stop and remove all containers
+  # docker compose up -d container_name = to start specific container
+  # docker compose stop container_name = to stop specific container
+  # docker compose down container_name = to stop and remove specific container
+  # docker run --rm -i -t -v .:/app -w /app --entrypoint composer devasdf/php:8.3-node-dev composer install = to install composer packages
+  # docker run --rm -i -t -v .:/app -w /app --entrypoint npm devasdf/php:8.3-node-dev install = to install npm packages

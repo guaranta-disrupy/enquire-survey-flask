@@ -1,0 +1,59 @@
+# Updated Celery worker configuration to fix AttributeError and optimize memory
+# Replace your existing celery_worker configuration with this
+
+services:
+  celery_worker:
+    image: devasdf/pythonfastapi:latest
+    build:
+      context: ./fluent-fastapi
+      dockerfile: Dockerfile.celery
+    container_name: celery_worker
+    # Updated command with memory optimization and error fixes
+    entrypoint: >
+      celery -A celery_app worker
+      --loglevel=info
+      --hostname=worker1@%h
+      --max-memory-per-child=512000
+      --max-tasks-per-child=100
+      --without-heartbeat
+      --without-gossip
+      --without-mingle
+    depends_on:
+      - redis
+      - fluent-fastapi
+    volumes:
+      - ./fluent-flask/app:/app
+      - ./fluent/storage:/shared/storage
+    env_file:
+      - ./env/fluent-fastapi.env-dev
+    environment:
+      # Memory optimization environment variables
+      - PYTHONMALLOC=pymalloc
+      - PYTHONUNBUFFERED=1
+      - PYTHONOPTIMIZE=1
+      - PYTHONDONTWRITEBYTECODE=1
+      # Celery-specific optimizations
+      - CELERY_OPTIMIZATION=true
+    networks:
+      - traefik
+    restart: unless-stopped
+    # Resource limits to prevent excessive memory usage
+    deploy:
+      resources:
+        limits:
+          memory: 768M  # Hard memory limit
+        reservations:
+          memory: 256M  # Minimum guaranteed memory
+    # Health check
+    healthcheck:
+      test: ["CMD-SHELL", "celery -A celery_app inspect ping || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
+    # Improved logging
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"

@@ -1,0 +1,35 @@
+FROM devasdf/pythonfastapi:latest
+
+# Install curl
+RUN apt-get update && apt-get install -y curl && rm -rf /var/lib/apt/lists/*
+
+# Set memory limits for Python
+ENV PYTHONMALLOC=pymalloc
+ENV MALLOC_TRIM_THRESHOLD_=65536
+ENV MALLOC_MMAP_THRESHOLD_=65536
+
+# Set the working directory
+WORKDIR /app
+
+# Copy ONLY the app directory and requirements.txt
+COPY ./app /app
+COPY ./requirements.txt /app/requirements.txt
+
+# Make sure Celery sees the /app folder as root for imports
+ENV PYTHONPATH=/app
+
+
+# Memory optimization environment variables
+ENV PYTHONUNBUFFERED=1
+ENV PYTHONOPTIMIZE=1
+ENV PYTHONDONTWRITEBYTECODE=1
+
+# Set memory limits
+ENV CELERY_MAX_MEMORY_PER_CHILD=512000
+ENV CELERY_MAX_TASKS_PER_CHILD=100
+
+# Ensure app is a package
+RUN touch /app/__init__.py
+
+# Run celery from the correct module path
+# CMD ["celery", "-A", "celery_app", "worker", "--loglevel=info", "--hostname=worker1@%h"]
